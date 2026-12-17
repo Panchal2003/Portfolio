@@ -29,7 +29,7 @@ const seedDB = async () => {
     // Seed Admin
     await Admin.create({
       email: 'sachinpanchal080103@gmail.com',
-      password: 'sachinn@2003 password',
+      password: 'sachinn@2003',
     });
     console.log('Admin user created.');
 
