@@ -15,6 +15,11 @@ const AdminWinCtx = createContext();
 const useAdminWin = () => useContext(AdminWinCtx);
 
 function AdminWinProvider({ children }) {
+  useEffect(() => {
+    document.body.classList.add('admin-page');
+    return () => document.body.classList.remove('admin-page');
+  }, []);
+
   const [windows, setWindows] = useState([]);
   const [nextZ, setNextZ] = useState(100);
 
@@ -60,16 +65,28 @@ function AdminWindow({ id, title, icon, zIndex, minimized, maximized, pos, child
 
   useEffect(() => {
     if (!dragging) return;
-    const move = (e) => updatePos(id, { x: Math.max(0, e.clientX - offset.x), y: Math.max(44, e.clientY - offset.y) });
+    const move = (e) => {
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      updatePos(id, { x: Math.max(0, clientX - offset.x), y: Math.max(44, clientY - offset.y) });
+    };
     const up = () => setDragging(false);
     window.addEventListener('mousemove', move);
+    window.addEventListener('touchmove', move, { passive: false });
     window.addEventListener('mouseup', up);
-    return () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
+    window.addEventListener('touchend', up);
+    return () => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('touchmove', move);
+      window.removeEventListener('mouseup', up);
+      window.removeEventListener('touchend', up);
+    };
   }, [dragging, offset, id, updatePos]);
 
   if (minimized) return null;
 
   const isFullScreen = maximized || isMobile;
+  const safeTop = `env(safe-area-inset-top, 0px)`;
 
   return (
     <motion.div
@@ -81,9 +98,9 @@ function AdminWindow({ id, title, icon, zIndex, minimized, maximized, pos, child
       style={{
         position: isFullScreen ? 'fixed' : 'absolute',
         left: isFullScreen ? 0 : pos.x,
-        top: isFullScreen ? 44 : pos.y,
+        top: isFullScreen ? `calc(${safeTop} + 4px)` : pos.y,
         width: isFullScreen ? '100vw' : 'min(920px, calc(100vw - 40px))',
-        height: isFullScreen ? 'calc(100vh - 92px)' : 'min(640px, calc(100vh - 120px))',
+        height: isFullScreen ? `calc(100dvh - ${safeTop} - 8px)` : 'min(640px, calc(100vh - 120px))',
         zIndex,
         background: 'rgba(10, 10, 30, 0.98)',
         backdropFilter: 'blur(25px)',
@@ -101,46 +118,55 @@ function AdminWindow({ id, title, icon, zIndex, minimized, maximized, pos, child
           setOffset({ x: e.clientX - pos.x, y: e.clientY - pos.y });
           focusWin(id);
         }}
+        onTouchStart={(e) => {
+          if (e.target.closest('.wctrl')) return;
+          e.preventDefault();
+          setDragging(true);
+          const touch = e.touches[0];
+          setOffset({ x: touch.clientX - pos.x, y: touch.clientY - pos.y });
+          focusWin(id);
+        }}
         style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          padding: '12px 18px', minHeight: 48,
+          padding: `calc(${safeTop} + 8px) 16px 8px 16px`, minHeight: 48,
           background: 'linear-gradient(90deg, rgba(0,240,255,0.08) 0%, rgba(191,0,255,0.08) 100%)',
           borderBottom: '1px solid rgba(0,240,255,0.1)',
           cursor: dragging ? 'grabbing' : 'grab', userSelect: 'none',
+          touchAction: isMobile ? 'none' : 'auto',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <motion.span
-            style={{ fontSize: 20 }}
+            style={{ fontSize: 18 }}
             animate={{ rotate: [0, 10, -10, 0] }}
             transition={{ duration: 2, repeat: Infinity, repeatDelay: 3 }}
           >
             {icon}
           </motion.span>
           <span style={{
-            fontFamily: "'Orbitron', sans-serif", fontSize: 13, color: '#00f0ff',
+            fontFamily: "'Orbitron', sans-serif", fontSize: 12, color: '#00f0ff',
             fontWeight: 700, letterSpacing: 1.5,
             textShadow: '0 0 10px rgba(0,240,255,0.3)',
           }}>{title}</span>
         </div>
-        <div className="wctrl" style={{ display: 'flex', gap: 8 }}>
+        <div className="wctrl" style={{ display: 'flex', gap: 6 }}>
           <motion.button
             onClick={() => minimizeWin(id)}
-            style={winBtn('#ffaa00')}
+            style={winBtn('#ffaa00', isMobile)}
             title="Minimize"
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
           />
           <motion.button
             onClick={() => maximizeWin(id)}
-            style={winBtn('#00ff88')}
+            style={winBtn('#00ff88', isMobile)}
             title={maximized ? 'Restore' : 'Maximize'}
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
           />
           <motion.button
             onClick={() => closeWin(id)}
-            style={winBtn('#ff3366')}
+            style={winBtn('#ff3366', isMobile)}
             title="Close"
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
@@ -153,7 +179,7 @@ function AdminWindow({ id, title, icon, zIndex, minimized, maximized, pos, child
         style={{
           flex: 1,
           overflow: 'auto',
-          padding: isMobile ? '16px 14px 24px' : '24px 22px',
+          padding: isMobile ? '14px 12px 20px' : '24px 22px',
           background: 'radial-gradient(ellipse at 50% 0%, rgba(0,240,255,0.02), transparent 60%)',
         }}
         initial={{ opacity: 0 }}
@@ -166,9 +192,11 @@ function AdminWindow({ id, title, icon, zIndex, minimized, maximized, pos, child
   );
 }
 
-const winBtn = (bg) => ({
-  width: 14, height: 14, borderRadius: '50%', background: bg, border: 'none',
+const winBtn = (bg, isMobile = false) => ({
+  width: isMobile ? 32 : 14, height: isMobile ? 32 : 14, borderRadius: '50%', background: bg, border: 'none',
   cursor: 'pointer', transition: 'transform 0.15s, box-shadow 0.15s',
+  display: 'flex', alignItems: 'center', justifyContent: 'center',
+  minHeight: isMobile ? 44 : 14, minWidth: isMobile ? 44 : 14,
 });
 
 // ─── Form Field ───
@@ -316,10 +344,11 @@ function Field({
 }
 
 const fieldStyle = {
-  width: '100%', padding: '11px 14px',
+  width: '100%', padding: '12px 14px',
   background: '#080818', border: '1px solid #2a2a4a', borderRadius: 8,
-  color: '#e0e0ff', fontFamily: "'Rajdhani', sans-serif", fontSize: '0.95rem',
+  color: '#e0e0ff', fontFamily: "'Rajdhani', sans-serif", fontSize: 16,
   outline: 'none', transition: 'border 0.25s, box-shadow 0.25s', resize: 'vertical',
+  minHeight: 44,
 };
 const focusField = (e) => {
   e.target.style.borderColor = '#00f0ff';
@@ -388,10 +417,12 @@ const SaveBtn = ({ onClick, label = 'Save', icon }) => (
     whileTap={{ scale: 0.97 }}
     style={{
       fontFamily: "'Orbitron', sans-serif", fontSize: '0.72rem', fontWeight: 700,
-      padding: '11px 24px', background: 'linear-gradient(135deg, #00f0ff, #bf00ff)',
+      padding: '12px 24px', background: 'linear-gradient(135deg, #00f0ff, #bf00ff)',
       color: '#0a0a1a', border: 'none', borderRadius: 8, cursor: 'pointer',
       textTransform: 'uppercase', letterSpacing: 1.5,
-      display: 'flex', alignItems: 'center', gap: 7, transition: 'box-shadow 0.3s',
+      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, transition: 'box-shadow 0.3s',
+      minHeight: 44,
+      width: '100%',
     }}
   >
     {icon} {label}

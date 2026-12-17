@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { motion } from 'framer-motion';
@@ -9,7 +9,19 @@ const AdminLogin = () => {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    document.body.classList.add('admin-page');
+    const checkMobile = () => setIsMobile(window.innerWidth <= 768);
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => {
+      document.body.classList.remove('admin-page');
+      window.removeEventListener('resize', checkMobile);
+    };
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -51,15 +63,15 @@ const AdminLogin = () => {
           100% { top: 110%; }
         }
         .login-page {
-          min-height: 100vh;
+          min-height: 100dvh;
           display: flex;
           align-items: center;
           justify-content: center;
-          padding: 2rem;
+          padding: env(safe-area-inset-top, 1rem) env(safe-area-inset-right, 1rem) env(safe-area-inset-bottom, 1rem) env(safe-area-inset-left, 1rem);
           background: var(--bg);
           position: relative;
           z-index: 1;
-          overflow: hidden;
+          overflow: auto;
         }
         .login-bg-grid {
           position: absolute;
@@ -97,16 +109,17 @@ const AdminLogin = () => {
           background: rgba(17, 17, 40, 0.85);
           backdrop-filter: blur(20px);
           border: 1px solid rgba(0,240,255,0.2);
-          border-radius: 24px;
-          padding: 3rem;
+          border-radius: 20px;
+          padding: 2rem;
           width: 100%;
-          max-width: 440px;
+          max-width: 400px;
           box-shadow: 
             0 0 30px rgba(0, 240, 255, 0.1),
             0 20px 60px rgba(0, 0, 0, 0.5),
             inset 0 1px 0 rgba(255,255,255,0.05);
           position: relative;
           z-index: 2;
+          margin: auto;
         }
         .login-card::before {
           content: '';
@@ -116,7 +129,7 @@ const AdminLogin = () => {
           right: -2px;
           bottom: -2px;
           background: linear-gradient(135deg, rgba(0,240,255,0.3), rgba(191,0,255,0.3), rgba(255,0,128,0.3));
-          border-radius: 26px;
+          border-radius: 22px;
           z-index: -1;
           opacity: 0.5;
           animation: gradient-shift 4s ease infinite;
@@ -134,17 +147,17 @@ const AdminLogin = () => {
         }
         .login-logo {
           text-align: center;
-          margin-bottom: 2rem;
+          margin-bottom: 1.5rem;
         }
         .login-logo-icon {
-          font-size: 3.5rem;
+          font-size: 3rem;
           margin-bottom: 0.5rem;
           animation: pulse-glow 2s infinite;
           display: inline-block;
         }
         .login-title {
           font-family: 'Orbitron', sans-serif;
-          font-size: 1.8rem;
+          font-size: 1.6rem;
           font-weight: 800;
           background: linear-gradient(135deg, #00f0ff 0%, #bf00ff 50%, #ff0080 100%);
           -webkit-background-clip: text;
@@ -157,15 +170,15 @@ const AdminLogin = () => {
         .login-subtitle {
           text-align: center;
           color: #8888aa;
-          margin-bottom: 2rem;
-          font-size: 0.9rem;
+          margin-bottom: 1.5rem;
+          font-size: 0.85rem;
           font-family: 'Share Tech Mono', monospace;
           letter-spacing: 1px;
         }
         .login-form {
           display: flex;
           flex-direction: column;
-          gap: 1.2rem;
+          gap: 1rem;
         }
         .input-group {
           position: relative;
@@ -181,7 +194,7 @@ const AdminLogin = () => {
         }
         .login-input {
           width: 100%;
-          padding: 0.9rem 1.2rem 0.9rem 2.8rem;
+          padding: 1rem 1.2rem 1rem 2.8rem;
           background: rgba(8, 8, 24, 0.8);
           border: 1px solid rgba(42, 42, 74, 0.6);
           border-radius: 12px;
@@ -190,6 +203,7 @@ const AdminLogin = () => {
           font-size: 1rem;
           outline: none;
           transition: all 0.3s ease;
+          min-height: 48px;
         }
         .login-input:focus {
           border-color: rgba(0,240,255,0.5);
@@ -212,7 +226,12 @@ const AdminLogin = () => {
           color: #666688;
           cursor: pointer;
           font-size: 1.1rem;
-          padding: 4px;
+          padding: 6px;
+          min-height: 44px;
+          min-width: 44px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
           transition: color 0.3s;
         }
         .password-toggle:hover {
@@ -234,6 +253,7 @@ const AdminLogin = () => {
           margin-top: 0.5rem;
           position: relative;
           overflow: hidden;
+          min-height: 48px;
         }
         .login-btn::before {
           content: '';
@@ -266,7 +286,7 @@ const AdminLogin = () => {
         }
         .login-back a {
           color: #666688;
-          font-size: 0.9rem;
+          font-size: 0.85rem;
           text-decoration: none;
           transition: all 0.3s ease;
           font-family: 'Share Tech Mono', monospace;
@@ -277,22 +297,58 @@ const AdminLogin = () => {
         }
         .login-footer {
           text-align: center;
-          margin-top: 2rem;
-          padding-top: 1.5rem;
+          margin-top: 1.5rem;
+          padding-top: 1rem;
           border-top: 1px solid rgba(42,42,74,0.3);
         }
         .login-footer-text {
           font-family: 'Share Tech Mono', monospace;
-          font-size: 0.7rem;
+          font-size: 0.65rem;
           color: #444;
           letter-spacing: 1px;
+        }
+        @media (max-width: 480px) {
+          .login-card {
+            padding: 1.5rem;
+            border-radius: 16px;
+          }
+          .login-card::before {
+            border-radius: 18px;
+          }
+          .login-title {
+            font-size: 1.4rem;
+          }
+          .login-subtitle {
+            font-size: 0.8rem;
+            margin-bottom: 1rem;
+          }
+          .login-input {
+            padding: 0.95rem 1.1rem 0.95rem 2.6rem;
+            font-size: 0.95rem;
+          }
+          .input-icon {
+            font-size: 1rem;
+            left: 12px;
+          }
+          .password-toggle {
+            right: 12px;
+            font-size: 1rem;
+            padding: 4px;
+          }
+          .login-btn {
+            font-size: 0.9rem;
+            padding: 0.9rem;
+          }
+          .login-page {
+            padding: env(safe-area-inset-top, 0.5rem) env(safe-area-inset-right, 0.5rem) env(safe-area-inset-bottom, 0.5rem) env(safe-area-inset-left, 0.5rem);
+          }
         }
       `}</style>
       <div className="login-page">
         <div className="login-bg-grid" />
         <div className="login-bg-gradient" />
         <div className="login-particles">
-          {[...Array(20)].map((_, i) => (
+          {[...Array(15)].map((_, i) => (
             <div
               key={i}
               className="login-particle"
